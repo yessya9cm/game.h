@@ -34,7 +34,7 @@
     .top-bar {
       position: sticky;
       top: 0;
-      background-color: rgba(255, 255, 255, 0.9);
+      background-color: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid #eff3f4;
       padding: 14px 16px;
@@ -89,6 +89,15 @@
       color: #0f1419;
     }
 
+    .char-photo {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid #eff3f4;
+      display: none;
+    }
+
     .prompt-label {
       font-size: 14px;
       color: #536471;
@@ -133,12 +142,13 @@
       <div class="author-row">
         <div class="avatar" id="avatar">•</div>
         <div>
-          <div class="author-name" id="speaker"></div>
-          <div class="author-handle" id="handle"></div>
+          <div class="author-name" id="speaker">Лента</div>
+          <div class="author-handle" id="handle">@feed</div>
         </div>
       </div>
 
-      <div class="scene-text" id="text"></div>
+      <div class="scene-text" id="text">Загрузка...</div>
+      <img id="charPhoto" class="char-photo" src="" alt="Выбор персонажа" />
       <div class="prompt-label" id="prompt" style="display: none;"></div>
       <div class="actions" id="actions"></div>
     </section>
@@ -408,3 +418,162 @@
       },
       char_select: {
         speaker: "Выбор персонажа",
+        handle: "@pick",
+        avatar: "?",
+        text: "Доступныe(во всех планах) персонажи:",
+        image: "chars.jpg",
+        prompt: "Выбери одну",
+        choices: [
+          { label: "Яра", next: "yara_story_0" },
+          { label: "Оксана", next: "oksy_story_0" },
+          { label: "Аделя", next: "adel_story_0" }
+        ]
+      },
+      yara_choice_menu: {
+        speaker: "Яра",
+        handle: "@yara",
+        avatar: "Я",
+        text: YARA_STORY[YARA_STORY.length - 1],
+        prompt: "Как же поступить Яре?",
+        choices: [
+          { label: "1. Пойти за крашем", next: "yara_c1_0" },
+          { label: "2. Забить пенис на пениса", next: "yara_c2_0" },
+          { label: "3. Выйти на улицу", next: "yara_c3_0" }
+        ]
+      },
+      oksy_choice_menu: {
+        speaker: "Оксана",
+        handle: "@oksy",
+        avatar: "О",
+        text: OKSY_STORY[OKSY_STORY.length - 1],
+        prompt: "Как же поступить Оксане?",
+        choices: [
+          { label: "1. Сослаться на планы", next: "oksy_c1_0" },
+          { label: "2. Добро", next: "oksy_c2_0" },
+          { label: "3. Поехать домой", next: "oksy_c3_0" }
+        ]
+      },
+      adel_choice_menu: {
+        speaker: "Аделя",
+        handle: "@adel",
+        avatar: "А",
+        text: ADEL_STORY[ADEL_STORY.length - 1],
+        prompt: "Как же поступить Аделе?",
+        choices: [
+          { label: "1. Откликнуться на зов", next: "adel_c1_0" },
+          { label: "2. Оставаться в компании", next: "adel_c2_0" },
+          { label: "3. Спишь?", next: "adel_c3_0" }
+        ]
+      }
+    };
+
+    function addBranch(prefix, lines, meta, endNext, endChoices) {
+      if (!Array.isArray(lines) || lines.length === 0) return;
+      lines.forEach((line, idx) => {
+        const id = `${prefix}_${idx}`;
+        const isLast = idx === lines.length - 1;
+        const scene = {
+          speaker: meta.speaker,
+          handle: meta.handle,
+          avatar: meta.avatar,
+          text: line
+        };
+        if (isLast) {
+          if (Array.isArray(endChoices) && endChoices.length > 0) {
+            scene.choices = endChoices;
+          } else if (endNext) {
+            scene.next = endNext;
+          }
+        } else {
+          scene.next = `${prefix}_${idx + 1}`;
+        }
+        SCENES[id] = scene;
+      });
+    }
+
+    const META_YARA = { speaker: "Яра", handle: "@yara", avatar: "Я" };
+    const META_OKSY = { speaker: "Оксана", handle: "@oksy", avatar: "О" };
+    const META_ADEL = { speaker: "Аделя", handle: "@adel", avatar: "А" };
+    const RESTART = [{ label: "Начать сначала", next: "intro_0" }];
+
+    addBranch("yara_story", YARA_STORY.slice(0, -1), META_YARA, "yara_choice_menu", null);
+    addBranch("yara_c1", YARA_CHOICE_1, META_YARA, null, RESTART);
+    addBranch("yara_c2", YARA_CHOICE_2, META_YARA, null, RESTART);
+    addBranch("yara_c3", YARA_CHOICE_3, META_YARA, null, RESTART);
+
+    addBranch("oksy_story", OKSY_STORY.slice(0, -1), META_OKSY, "oksy_choice_menu", null);
+    addBranch("oksy_c1", OKSY_CHOICE_1, META_OKSY, null, RESTART);
+    addBranch("oksy_c2", OKSY_CHOICE_2, META_OKSY, null, RESTART);
+    addBranch("oksy_c3", OKSY_CHOICE_3, META_OKSY, null, RESTART);
+
+    addBranch("adel_story", ADEL_STORY.slice(0, -1), META_ADEL, "adel_choice_menu", null);
+    addBranch("adel_c1", ADEL_CHOICE_1, META_ADEL, null, RESTART);
+    addBranch("adel_c2", ADEL_CHOICE_2, META_ADEL, null, RESTART);
+    addBranch("adel_c3", ADEL_CHOICE_3, META_ADEL, null, RESTART);
+
+    const speakerEl = document.getElementById("speaker");
+    const handleEl = document.getElementById("handle");
+    const avatarEl = document.getElementById("avatar");
+    const textEl = document.getElementById("text");
+    const charPhotoEl = document.getElementById("charPhoto");
+    const promptEl = document.getElementById("prompt");
+    const actionsEl = document.getElementById("actions");
+
+    function renderScene(sceneId) {
+      const scene = SCENES[sceneId];
+      if (!scene) {
+        textEl.textContent = `Сцена "${sceneId}" не найдена.`;
+        return;
+      }
+
+      speakerEl.textContent = scene.speaker || "";
+      handleEl.textContent = scene.handle || "";
+      avatarEl.textContent = scene.avatar || "•";
+      textEl.textContent = scene.text || "";
+
+      if (scene.image) {
+        charPhotoEl.src = scene.image;
+        charPhotoEl.style.display = "block";
+      } else {
+        charPhotoEl.removeAttribute("src");
+        charPhotoEl.style.display = "none";
+      }
+
+      if (scene.prompt) {
+        promptEl.textContent = scene.prompt;
+        promptEl.style.display = "block";
+      } else {
+        promptEl.textContent = "";
+        promptEl.style.display = "none";
+      }
+
+      actionsEl.innerHTML = "";
+
+      if (Array.isArray(scene.choices) && scene.choices.length > 0) {
+        scene.choices.forEach((choice) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill-btn";
+          btn.textContent = choice.label;
+          btn.addEventListener("click", () => renderScene(choice.next));
+          actionsEl.appendChild(btn);
+        });
+      } else if (scene.next) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill-btn";
+        btn.textContent = "Дальше";
+        btn.addEventListener("click", () => renderScene(scene.next));
+        actionsEl.appendChild(btn);
+      }
+    }
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    renderScene("intro_0");
+  </script>
+</body>
+</html>
